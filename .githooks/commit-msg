@@ -1,0 +1,8 @@
+#!/bin/sh
+export LC_ALL=C.UTF-8
+S=$(head -n 1 "$1" | tr -d '\r')
+case "$S" in Merge*|Revert*) exit 0;; esac
+fail(){ echo "commit-msg: $1" >&2; exit 1; }
+echo "$S" | grep -qE '^(feat|fix|test|refactor|docs|style|perf|chore|build)\((auth|users|teams|invites|events|registrations|waitlist|notifications|audit|reports|db|site|git)\)!?: .+[^. ]$' \
+  || fail "формат: <тип>(<область>): <описание> без точки"
+[ "$(printf %s "$S" | wc -m)" -le 72 ] || fail "первая строка длиннее 72 символов"

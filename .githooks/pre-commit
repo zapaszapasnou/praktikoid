@@ -1,0 +1,20 @@
+#!/bin/sh
+fail(){ echo "pre-commit: $1" >&2; exit 1; }
+FILES=$(git -c core.quotepath=false diff --cached --name-only --diff-filter=ACMR)
+PHP=""
+IFS='
+'
+for f in $FILES; do
+  case "$f" in .env|*/.env|.env.*|*/.env.*) case "$f" in *.env.example) ;; *) fail "запрещён файл $f";; esac;; esac
+  [ "$(git cat-file -s ":$f")" -le 1048576 ] || fail "файл больше 1 МБ: $f"
+  case "$f" in *.php)
+    git show ":$f" | php -l >/dev/null || fail "синтаксическая ошибка: $f"
+    HIT=$(git show ":$f" | grep -nE '(^|[^A-Za-z0-9_])(dd|dump|var_dump|ray)[[:space:]]*\(')
+    [ -z "$HIT" ] || fail "отладочный вызов в $f, строка $HIT"
+    case "$f" in ecocity/*.blade.php) ;; ecocity/*) PHP="$PHP
+${f#ecocity/}";; esac;;
+  esac
+done
+if [ -n "$PHP" ]; then
+  cd ecocity && php vendor/bin/pint --test $PHP || fail "Pint: исправьте стиль"
+fi

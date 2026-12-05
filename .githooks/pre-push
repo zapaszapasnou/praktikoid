@@ -1,0 +1,4 @@
+#!/bin/sh
+while read -r _ _ ref _; do
+  case "$ref" in refs/heads/main|refs/heads/develop) (cd ecocity && php artisan test) || exit 1; exit 0;; esac
+done
