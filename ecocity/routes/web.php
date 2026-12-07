@@ -108,3 +108,4 @@ Route::middleware(EnsureAccountState::class)->group(function () {
 
     Route::get('/events/{event}', [EventController::class, 'show'])->whereNumber('event');
 });
+
