@@ -1,0 +1,171 @@
+erDiagram
+    users |o--o{ audit_logs : "user_id (NO ACTION)"
+    event_registrations ||--o{ event_registration_members : "event_registration_id (CASCADE)"
+    users ||--o{ event_registration_members : "user_id (NO ACTION)"
+    events ||--o{ event_registrations : "event_id (NO ACTION)"
+    teams ||--o{ event_registrations : "team_id (NO ACTION)"
+    events ||--o{ event_status_histories : "event_id (CASCADE)"
+    users |o--o{ event_status_histories : "user_id (NO ACTION)"
+    directions ||--o{ events : "direction_id (NO ACTION)"
+    teams ||--o{ team_applications : "team_id (NO ACTION)"
+    users ||--o{ team_applications : "user_id (NO ACTION)"
+    users ||--o{ team_invites : "created_by (NO ACTION)"
+    teams ||--o{ team_invites : "team_id (NO ACTION)"
+    teams ||--o{ team_members : "team_id (NO ACTION)"
+    users ||--o{ team_members : "user_id (NO ACTION)"
+    directions ||--o{ volunteer_applications : "direction_id (NO ACTION)"
+    users |o--o{ volunteer_applications : "reviewed_by (NO ACTION)"
+    users |o--o{ volunteer_applications : "user_id (NO ACTION)"
+    %% полиморфные связи без внешних ключей
+    users ||..o{ notifications : "notifiable"
+    users |o..o{ sessions : "user_id"
+    audit_logs {
+        bigint id PK
+        bigint user_id FK "nullable"
+        varchar action 
+        varchar subject_type "nullable"
+        bigint subject_id "nullable"
+        json details "nullable"
+        datetime created_at 
+    }
+    directions {
+        bigint id PK
+        varchar name UK
+    }
+    event_registration_members {
+        bigint id PK
+        bigint event_registration_id FK
+        bigint user_id FK
+        tinyint attended "nullable"
+    }
+    event_registrations {
+        bigint id PK
+        bigint event_id FK
+        bigint team_id FK
+        enum status 
+        varchar cancel_reason "nullable"
+        bigint active_team_id "generated"
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    event_status_histories {
+        bigint id PK
+        bigint event_id FK
+        bigint user_id FK "nullable"
+        varchar from_status "nullable"
+        varchar to_status 
+        varchar reason "nullable"
+        datetime created_at 
+    }
+    events {
+        bigint id PK
+        bigint direction_id FK
+        varchar title 
+        text description 
+        varchar location 
+        varchar image_path "nullable"
+        enum status 
+        datetime starts_at 
+        datetime ends_at 
+        datetime registration_starts_at 
+        datetime registration_ends_at 
+        int max_participants 
+        varchar cancel_reason "nullable"
+        int version 
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    notifications {
+        char id PK
+        varchar type 
+        varchar notifiable_type 
+        bigint notifiable_id 
+        text data 
+        timestamp read_at "nullable"
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    sessions {
+        varchar id PK
+        bigint user_id "nullable"
+        varchar ip_address "nullable"
+        text user_agent "nullable"
+        longtext payload 
+        int last_activity 
+    }
+    team_applications {
+        bigint id PK
+        bigint team_id FK
+        bigint user_id FK
+        enum status 
+        datetime reviewed_at "nullable"
+        bigint pending_user_id "generated"
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    team_invites {
+        bigint id PK
+        bigint team_id FK
+        bigint created_by FK
+        char token_hash UK
+        int max_uses 
+        int uses 
+        datetime expires_at 
+        datetime revoked_at "nullable"
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    team_members {
+        bigint id PK
+        bigint team_id FK
+        bigint user_id FK
+        tinyint is_captain 
+        datetime joined_at 
+        datetime left_at "nullable"
+        varchar leave_reason "nullable"
+        bigint active_user_id UK "generated"
+        bigint captain_team_id UK "generated"
+    }
+    teams {
+        bigint id PK
+        varchar name 
+        varchar description "nullable"
+        datetime disbanded_at "nullable"
+        varchar active_name UK "generated"
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    users {
+        bigint id PK
+        varchar name 
+        varchar email UK
+        varchar phone UK
+        varchar password 
+        enum role 
+        tinyint is_blocked 
+        varchar blocked_reason "nullable"
+        tinyint must_change_password 
+        varchar remember_token "nullable"
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    volunteer_applications {
+        bigint id PK
+        varchar name 
+        varchar email 
+        varchar phone 
+        enum format 
+        varchar team_name "nullable"
+        bigint direction_id FK
+        json availability 
+        varchar comment "nullable"
+        enum status 
+        varchar reject_reason "nullable"
+        bigint user_id FK "nullable"
+        bigint reviewed_by FK "nullable"
+        datetime reviewed_at "nullable"
+        varchar pending_email UK "generated"
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    %% Составные UNIQUE: event_registrations(event_id, active_team_id); team_applications(team_id, pending_user_id); event_registration_members(event_registration_id, user_id)
